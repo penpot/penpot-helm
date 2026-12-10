@@ -1,6 +1,6 @@
 ---
 apiVersion: v2
-version: 1.17.0  # Chart version
+version: 1.18.0-unreleased  # Chart version
 appVersion: "2.20.0"  # Penpot version
 type: application
 name: penpot
@@ -39,7 +39,3 @@ annotations:
       url: https://penpot.app/dev-diaries.html
   artifacthub.io/containsSecurityUpdates: "false"
   artifacthub.io/changes: |
-    - kind: added
-      description: Support serving Penpot from a subpath using Ingress or Gateway API
-    - kind: changed
-      description: Bump Penpot to 2.20.0
