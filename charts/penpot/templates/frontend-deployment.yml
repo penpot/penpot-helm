@@ -50,7 +50,7 @@ spec:
           {{- end }}
           env:
             - name: PENPOT_FLAGS
-              value: "$PENPOT_FLAGS {{ .Values.config.flags }}"
+              value: "$PENPOT_FLAGS {{ .Values.config.flags }}{{ with .Values.config.extraFlags }} {{ . }}{{ end }}"
             - name: PENPOT_PUBLIC_URI
               value: {{ .Values.config.publicUri | quote }}
             - name: PENPOT_BACKEND_URI

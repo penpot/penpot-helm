@@ -1,0 +1,3 @@
+# extraFlags carries the same syntax as flags, and the same checking.
+config:
+  extraFlags: "enable-smtp svgo"

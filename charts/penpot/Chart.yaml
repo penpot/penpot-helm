@@ -39,3 +39,7 @@ annotations:
       url: https://penpot.app/dev-diaries.html
   artifacthub.io/containsSecurityUpdates: "false"
   artifacthub.io/changes: |
+    - kind: fixed
+      description: Pass config.flags to the exporter as well as the backend and frontend
+    - kind: added
+      description: New config.extraFlags value, appended after config.flags for layered values files
