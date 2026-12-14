@@ -49,6 +49,8 @@ spec:
             {{- . | nindent 12 }}
           {{- end }}
           env:
+            - name: PENPOT_FLAGS
+              value: "$PENPOT_FLAGS {{ .Values.config.flags }}"
             - name: PENPOT_PUBLIC_URI
               value: {{ .Values.config.publicUri | quote }}
             - name: PENPOT_INTERNAL_URI
