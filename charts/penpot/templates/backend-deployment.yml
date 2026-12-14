@@ -53,7 +53,7 @@ spec:
             - name: PENPOT_PUBLIC_URI
               value: {{ .Values.config.publicUri | quote }}
             - name: PENPOT_FLAGS
-              value: "$PENPOT_FLAGS {{ .Values.config.flags }}"
+              value: "$PENPOT_FLAGS {{ .Values.config.flags }}{{ with .Values.config.extraFlags }} {{ . }}{{ end }}"
             - name: PENPOT_HTTP_SERVER_MAX_BODY_SIZE
               value: {{ .Values.config.httpServerMaxBodySize | quote }}
             - name: PENPOT_SECRET_KEY

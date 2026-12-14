@@ -1,0 +1,4 @@
+# A values file layered on top of another: it adds one flag and re-enables a
+# second without restating the base set, which is what extraFlags is for.
+config:
+  extraFlags: "enable-exporter-svgo enable-email-verification"

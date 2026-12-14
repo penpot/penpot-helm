@@ -114,6 +114,12 @@
           "pattern": "^\\s*$|^\\s*(enable|disable)-[a-z0-9]+(-[a-z0-9]+)*(\\s+(enable|disable)-[a-z0-9]+(-[a-z0-9]+)*)*\\s*$",
           "default": "enable-registration enable-login-with-password disable-email-verification enable-smtp enable-mcp"
         },
+        "extraFlags": {
+          "description": "Extra feature flags, appended after `flags` and sharing its syntax. The parser takes the last word on a flag, so `enable-x` here switches on what `flags` turned off. Helm replaces a string rather than merging it, so without this a values file layered on top of another would have to restate the whole `flags` value, and would then stop tracking changes to it.",
+          "type": "string",
+          "pattern": "^\\s*$|^\\s*(enable|disable)-[a-z0-9]+(-[a-z0-9]+)*(\\s+(enable|disable)-[a-z0-9]+(-[a-z0-9]+)*)*\\s*$",
+          "default": ""
+        },
         "apiSecretKey": {
           "description": "A random secret key needed for persistent user sessions. Generate with `python3 -c \"import secrets; print(secrets.token_urlsafe(64))\"` for example.",
           "type": "string"
