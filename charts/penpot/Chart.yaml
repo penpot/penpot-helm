@@ -1,6 +1,6 @@
 ---
 apiVersion: v2
-version: 1.18.0  # Chart version
+version: 1.19.0-unreleased  # Chart version
 appVersion: "2.20.1"  # Penpot version
 type: application
 name: penpot
@@ -39,9 +39,3 @@ annotations:
       url: https://penpot.app/dev-diaries.html
   artifacthub.io/containsSecurityUpdates: "false"
   artifacthub.io/changes: |
-    - kind: fixed
-      description: Pass config.flags to the exporter as well as the backend and frontend
-    - kind: added
-      description: New config.extraFlags value, appended after config.flags for layered values files
-    - kind: changed
-      description: Bump Penpot to 2.20.1
