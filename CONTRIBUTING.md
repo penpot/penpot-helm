@@ -75,7 +75,8 @@ This section is for maintainers.
 
 ### Versioning
 
-The chart version is independent from the Penpot version:
+The type of change decides the chart version. It does not matter whether a
+newer version has already been published, or which branch publishes it:
 
 | Change                                             | Chart version |
 | -------------------------------------------------- | ------------- |
@@ -83,8 +84,18 @@ The chart version is independent from the Penpot version:
 | Penpot minor, or a new feature in the chart        | minor         |
 | Change that breaks existing installations          | major         |
 
+If a release contains several changes, the highest one applies.
+
 A chart minor never contains two different Penpot minors. Otherwise there
 is no version left to publish a patch for the older one.
+
+For example, after chart `1.19.0` with Penpot 2.20.2:
+
+| Release                                 | Chart version |
+| --------------------------------------- | ------------- |
+| Penpot 2.20.3                           | `1.19.1`      |
+| Penpot 2.21.0                           | `1.20.0`      |
+| Penpot 2.20.4, once 2.21.0 is published | `1.19.2`      |
 
 ### Branches
 
@@ -103,10 +114,11 @@ or `develop` already contains changes that must not be published yet.
 
 ### Publishing a patch for an older version
 
-This example publishes `1.16.1` on top of `1.16.0`.
+Start from the last chart version that contains the Penpot minor to patch.
+For example, the last one with Penpot 2.19 is `1.16.0`, because `1.17.0`
+contains Penpot 2.20. Penpot 2.19.6 is then published as `1.16.1`.
 
-1. If the maintenance branch does not exist, create it from the last
-   published tag of that version:
+1. If the maintenance branch does not exist, create it from that tag:
 
    ```bash
    git fetch origin --tags
@@ -143,8 +155,9 @@ This example publishes `1.16.1` on top of `1.16.0`.
 7. Open a pull request against `release-1.16.x`. The chart is published when
    it is merged.
 
-Version bumps made in a maintenance branch are not merged back into
-`develop`.
+Chart version bumps made in a maintenance branch are not merged back into
+`develop`. If the patch is for the current Penpot minor, update Penpot in
+`develop` too, so that the next release does not go back to an older version.
 
 ## Code of conduct
 
