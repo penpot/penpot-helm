@@ -16,18 +16,84 @@ on:
   push:
     branches:
       - main
+      - "release-*.x"
     paths:
       - "charts/**"
 
 jobs:
+  # Kept inline rather than in scripts/ so that a maintenance branch created from
+  # an old tag only needs this file to be able to publish.
+  check-version:
+    name: Check the chart version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      publish: ${{ steps.check.outputs.publish }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Check the version against the branch and the published tags
+        id: check
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version=$(awk '$1 == "version:" { print $2 }' charts/penpot/Chart.yaml)
+          tag="penpot-$version"
+
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$version' is not a releasable version, expected X.Y.Z"
+            exit 1
+          fi
+
+          if [[ "$BRANCH" =~ ^release-([0-9]+\.[0-9]+)\.x$ ]]; then
+            line="${BASH_REMATCH[1]}"
+            if [[ "${version%.*}" != "$line" ]]; then
+              echo "::error::$BRANCH can only publish $line.z versions, found $version"
+              exit 1
+            fi
+          elif [[ "$BRANCH" != "main" ]]; then
+            echo "::error::charts are only published from main or release-X.Y.x, not from $BRANCH"
+            exit 1
+          fi
+
+          publish=true
+          if git rev-parse --quiet --verify "refs/tags/$tag" >/dev/null; then
+            # A maintenance branch starts at a published tag, so pushing it for
+            # the first time is not a mistake. Changing the chart and keeping the
+            # version is.
+            if ! git diff --quiet "refs/tags/$tag" HEAD -- charts/penpot; then
+              echo "::error::$version is already published and the chart has changed, bump the version"
+              exit 1
+            fi
+            echo "::notice::$version is already published, nothing to do"
+            publish=false
+          fi
+
+          {
+            echo "publish=$publish"
+            echo "version=$version"
+          } >> "$GITHUB_OUTPUT"
+
   # Gate: nothing is published unless the chart actually installs and answers on
   # a real cluster. release is blocked on this, so it holds regardless of how the
   # push to main happened.
   smoke-test:
+    needs: check-version
+    if: needs.check-version.outputs.publish == 'true'
     uses: ./.github/workflows/smoke-test.yml
 
   release:
-    needs: smoke-test
+    needs: [check-version, smoke-test]
+    # Every release branch updates the same index in gh-pages.
+    concurrency:
+      group: release-charts
+      cancel-in-progress: false
     # depending on default permission settings for your org (contents being read-only or read-write for workloads), you will have to add permissions
     # see: https://docs.github.com/en/actions/security-guides/automatic-token-authentication#modifying-the-permissions-for-the-github_token
     permissions:
@@ -67,10 +133,27 @@ jobs:
           GPG_KEYRING_BASE64: "${{ secrets.GPG_KEYRING_BASE64 }}"
           GPG_PASSPHRASE: "${{ secrets.GPG_PASSPHRASE }}"
 
+      # Without this, a patch for an older line would replace the current version
+      # as the latest release of the repository.
+      - name: Decide whether this is the latest release
+        id: latest
+        env:
+          VERSION: ${{ needs.check-version.outputs.version }}
+        run: |
+          set -euo pipefail
+          highest=$({ git tag --list 'penpot-*' | sed 's/^penpot-//'; echo "$VERSION"; } \
+            | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          if [[ "$VERSION" == "$highest" ]]; then
+            echo "mark=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "mark=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Run chart-releaser
         uses: helm/chart-releaser-action@92c6b97fa9f664492a2592e0d1d80bc6bf378957 # v1.9.0
         with:
           config: "./.github/configs/cr.yaml"
+          mark_as_latest: ${{ steps.latest.outputs.mark }}
         env:
           CR_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
 

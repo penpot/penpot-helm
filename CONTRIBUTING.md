@@ -69,6 +69,96 @@ visiting the [official Conventional Commits website](https://www.conventionalcom
 This specification outlines how to structure your commit messages,
 including types, scopes, and descriptions.
 
+## Releases
+
+This section is for maintainers.
+
+### Versioning
+
+The type of change decides the chart version. It does not matter whether a
+newer version has already been published, or which branch publishes it:
+
+| Change                                             | Chart version |
+| -------------------------------------------------- | ------------- |
+| Penpot patch, or a fix in the chart                | patch         |
+| Penpot minor, or a new feature in the chart        | minor         |
+| Change that breaks existing installations          | major         |
+
+If a release contains several changes, the highest one applies.
+
+A chart minor never contains two different Penpot minors. Otherwise there
+is no version left to publish a patch for the older one.
+
+For example, after chart `1.19.0` with Penpot 2.20.2:
+
+| Release                                 | Chart version |
+| --------------------------------------- | ------------- |
+| Penpot 2.20.3                           | `1.19.1`      |
+| Penpot 2.21.0                           | `1.20.0`      |
+| Penpot 2.20.4, once 2.21.0 is published | `1.19.2`      |
+
+### Branches
+
+| Branch          | Purpose                                                |
+| --------------- | ------------------------------------------------------ |
+| `develop`       | Work for the next release. Pull requests go here.      |
+| `main`          | Publishes the current version.                         |
+| `release-X.Y.x` | Publishes patches for the `X.Y` version of the chart.  |
+
+A push to `main` or `release-X.Y.x` that changes `charts/` publishes the
+version written in `Chart.yaml`, once the smoke test passes.
+
+`release-X.Y.x` branches are only created when a patch is needed and
+`develop` cannot be used for it: either the patch is for an older version,
+or `develop` already contains changes that must not be published yet.
+
+### Publishing a patch for an older version
+
+Start from the last chart version that contains the Penpot minor to patch.
+For example, the last one with Penpot 2.19 is `1.16.0`, because `1.17.0`
+contains Penpot 2.20. Penpot 2.19.6 is then published as `1.16.1`.
+
+1. If the maintenance branch does not exist, create it from that tag:
+
+   ```bash
+   git fetch origin --tags
+   git switch -c release-1.16.x penpot-1.16.0
+   git push -u origin release-1.16.x
+   ```
+
+2. Create a working branch from it:
+
+   ```bash
+   git switch -c bump-1.16.1 release-1.16.x
+   ```
+
+3. If the tag is older than this process, bring the release workflow from
+   `develop`. Take only this file, because other workflows may depend on
+   files that do not exist in the old version:
+
+   ```bash
+   git checkout origin/develop -- .github/workflows/release.yml
+   git commit -s -m "ci: update the release workflow"
+   ```
+
+4. Add the changes. Fixes in the chart are merged into `develop` first and
+   then brought with `git cherry-pick -x -s <commit>`. For a new Penpot
+   version, update `appVersion` in `Chart.yaml` and the image tags in
+   `values.yaml`.
+
+5. In `Chart.yaml`, set `version` to `1.16.1` and describe the changes in
+   `artifacthub.io/changes`. If the patch fixes a vulnerability, set
+   `artifacthub.io/containsSecurityUpdates` to `"true"`.
+
+6. Regenerate the chart `README.md` with `pre-commit run --all-files`.
+
+7. Open a pull request against `release-1.16.x`. The chart is published when
+   it is merged.
+
+Chart version bumps made in a maintenance branch are not merged back into
+`develop`. If the patch is for the current Penpot minor, update Penpot in
+`develop` too, so that the next release does not go back to an older version.
+
 ## Code of conduct
 
 As contributors and maintainers of this project, we pledge to respect
