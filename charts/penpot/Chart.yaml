@@ -39,3 +39,10 @@ annotations:
       url: https://penpot.app/dev-diaries.html
   artifacthub.io/containsSecurityUpdates: "false"
   artifacthub.io/changes: |
+    - kind: fixed
+      description: Drop the literal $PENPOT_FLAGS text from the PENPOT_FLAGS value of the backend, frontend and exporter. Thanks to @murtazayusuf
+      links:
+        - name: GitHub Issue 93
+          url: https://github.com/penpot/penpot-helm/issues/93
+        - name: GitHub PR 95
+          url: https://github.com/penpot/penpot-helm/pull/95
